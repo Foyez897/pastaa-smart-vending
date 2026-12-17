@@ -1,0 +1,14 @@
+{
+  "Busy station (~85/day)": {
+    "mae_model_kg": 0.9951499912566493,
+    "mae_baseline_kg": 1.2748401639344262,
+    "wape_model_pct": 27.778532582245656,
+    "wape_baseline_pct": 35.58578037697514
+  },
+  "Quiet site (~30/day)": {
+    "mae_model_kg": 0.48403649435515733,
+    "mae_baseline_kg": 0.6284508196721311,
+    "wape_model_pct": 37.881454453583004,
+    "wape_baseline_pct": 49.18354582631706
+  }
+}

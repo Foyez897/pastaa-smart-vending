@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_Pastaa" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Web Modeler" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+  <bpmn:collaboration id="Collaboration_Pastaa">
+    <bpmn:participant id="Pool_Pastaa" name="Pasta&apos;a smart vending: from data to a last-minute offer" processRef="Process_Pastaa" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Pastaa" name="Pasta&apos;a smart vending" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Customer" name="Customer">
+        <bpmn:flowNodeRef>Start_Customer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_MealSold</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Buy</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_FoodSold</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Machine" name="Pasta&apos;a machine">
+        <bpmn:flowNodeRef>Start_Daily</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Collect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Show</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Cloud" name="Cloud AI platform">
+        <bpmn:flowNodeRef>Task_Store</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Inputs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Forecast</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Leftover</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Normal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Offer</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_APIs" name="External APIs">
+        <bpmn:flowNodeRef>Task_Weather</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Calendar</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Operator" name="Operator">
+        <bpmn:flowNodeRef>Task_Restock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Restocked</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Customer" name="Customer arrives (message: customer-order)">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Order" messageRef="Message_Order" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_Order" name="Order a meal on the touchscreen">
+      <bpmn:extensionElements><zeebe:userTask /></bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOut_Order"><bpmn:targetRef>Ref_Log</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_MealSold" name="Meal sold">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="Start_Daily" name="Daily run (start here)">
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_Collect" name="Collect stock, expiry, fridge temp, orders, sold-out taps">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:property id="Prop_Collect" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataIn_Collect"><bpmn:sourceRef>Ref_Log</bpmn:sourceRef><bpmn:targetRef>Prop_Collect</bpmn:targetRef></bpmn:dataInputAssociation>
+    </bpmn:task>
+    <bpmn:task id="Task_Store" name="Store data (sales history, stock, expiry)">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="Task_Weather" name="Get weather forecast (API)">
+      <bpmn:extensionElements><zeebe:taskDefinition type="weather-forecast" /></bpmn:extensionElements>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_Calendar" name="Get holiday + event calendar (API)">
+      <bpmn:extensionElements><zeebe:taskDefinition type="holiday-calendar" /></bpmn:extensionElements>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="Task_Inputs" name="Build model inputs (sales + weather + calendar)">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="Task_Forecast" name="AI model forecasts demand (next 2 days, per sauce)">
+      <bpmn:extensionElements><zeebe:taskDefinition type="ai-demand-forecast" /></bpmn:extensionElements>
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Gateway_Split">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="Gateway_Leftover" name="Sauce left &gt; forecast use before expiry?" default="Flow_13">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Normal" name="Normal menu">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Offer" name="Choose last-minute offer (highlight or 10-30% off, only if it pays)">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Show" name="Show offer on screen (&quot;Pasta of the day&quot;)">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="Task_Buy" name="Sees offer, buys meal">
+      <bpmn:extensionElements><zeebe:userTask /></bpmn:extensionElements>
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_FoodSold" name="Food sold, not wasted">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:manualTask id="Task_Restock" name="Restock at next visit (AI pick list: bags to swap, bag size)">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="End_Restocked" name="Machine restocked">
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="Ref_Log" name="Machine data log" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_Customer" targetRef="Task_Order" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Order" targetRef="End_MealSold" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Start_Daily" targetRef="Task_Collect" />
+    <bpmn:sequenceFlow id="Flow_4" name="IoT + sales data" sourceRef="Task_Collect" targetRef="Task_Store" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Store" targetRef="Task_Weather" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_Weather" targetRef="Task_Calendar" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_Calendar" targetRef="Task_Inputs" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_Inputs" targetRef="Task_Forecast" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Task_Forecast" targetRef="Gateway_Split" />
+    <bpmn:sequenceFlow id="Flow_10" name="pick list" sourceRef="Gateway_Split" targetRef="Task_Restock" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Gateway_Split" targetRef="Gateway_Leftover" />
+    <bpmn:sequenceFlow id="Flow_12" name="yes" sourceRef="Gateway_Leftover" targetRef="Task_Offer"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=leftoverRisk = true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_13" name="no" sourceRef="Gateway_Leftover" targetRef="End_Normal" />
+    <bpmn:sequenceFlow id="Flow_14" name="offer" sourceRef="Task_Offer" targetRef="Task_Show" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Task_Show" targetRef="Task_Buy" />
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="Task_Buy" targetRef="End_FoodSold" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="Task_Restock" targetRef="End_Restocked" />
+  </bpmn:process>
+  <bpmn:message id="Message_Order" name="customer-order" />
+  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collaboration_Pastaa">
+    <bpmndi:BPMNShape id="Pool_Pastaa_di" bpmnElement="Pool_Pastaa" isHorizontal="true"><dc:Bounds x="160" y="80" width="1400" height="710" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Lane_Customer_di" bpmnElement="Lane_Customer" isHorizontal="true"><dc:Bounds x="190" y="80" width="1370" height="140" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Lane_Machine_di" bpmnElement="Lane_Machine" isHorizontal="true"><dc:Bounds x="190" y="220" width="1370" height="140" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Lane_Cloud_di" bpmnElement="Lane_Cloud" isHorizontal="true"><dc:Bounds x="190" y="360" width="1370" height="170" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Lane_APIs_di" bpmnElement="Lane_APIs" isHorizontal="true"><dc:Bounds x="190" y="530" width="1370" height="130" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Lane_Operator_di" bpmnElement="Lane_Operator" isHorizontal="true"><dc:Bounds x="190" y="660" width="1370" height="130" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Start_Customer_di" bpmnElement="Start_Customer"><dc:Bounds x="232" y="132" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="200" y="172" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Order_di" bpmnElement="Task_Order"><dc:Bounds x="300" y="115" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="End_MealSold_di" bpmnElement="End_MealSold"><dc:Bounds x="502" y="132" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="470" y="172" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Start_Daily_di" bpmnElement="Start_Daily"><dc:Bounds x="232" y="272" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="200" y="312" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Collect_di" bpmnElement="Task_Collect"><dc:Bounds x="300" y="255" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Store_di" bpmnElement="Task_Store"><dc:Bounds x="300" y="410" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Weather_di" bpmnElement="Task_Weather"><dc:Bounds x="500" y="560" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Calendar_di" bpmnElement="Task_Calendar"><dc:Bounds x="680" y="560" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Inputs_di" bpmnElement="Task_Inputs"><dc:Bounds x="680" y="410" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Forecast_di" bpmnElement="Task_Forecast"><dc:Bounds x="880" y="410" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Gateway_Split_di" bpmnElement="Gateway_Split"><dc:Bounds x="1080" y="420" width="50" height="50" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Gateway_Leftover_di" bpmnElement="Gateway_Leftover" isMarkerVisible="true"><dc:Bounds x="1180" y="420" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1150" y="378" width="110" height="40" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="End_Normal_di" bpmnElement="End_Normal"><dc:Bounds x="1187" y="488" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1229" y="498" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Offer_di" bpmnElement="Task_Offer"><dc:Bounds x="1290" y="410" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Show_di" bpmnElement="Task_Show"><dc:Bounds x="1290" y="255" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Buy_di" bpmnElement="Task_Buy"><dc:Bounds x="1290" y="115" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="End_FoodSold_di" bpmnElement="End_FoodSold"><dc:Bounds x="1472" y="132" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1440" y="172" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Task_Restock_di" bpmnElement="Task_Restock"><dc:Bounds x="1030" y="690" width="150" height="70" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="End_Restocked_di" bpmnElement="End_Restocked"><dc:Bounds x="1222" y="707" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1190" y="747" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Ref_Log_di" bpmnElement="Ref_Log"><dc:Bounds x="500" y="265" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="490" y="319" width="70" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="268" y="150" /><di:waypoint x="300" y="150" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="450" y="150" /><di:waypoint x="502" y="150" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="268" y="290" /><di:waypoint x="300" y="290" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="375" y="325" /><di:waypoint x="375" y="410" /><bpmndi:BPMNLabel><dc:Bounds x="381" y="360" width="128" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="450" y="445" /><di:waypoint x="575" y="445" /><di:waypoint x="575" y="560" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="650" y="595" /><di:waypoint x="680" y="595" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="755" y="560" /><di:waypoint x="755" y="480" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="830" y="445" /><di:waypoint x="880" y="445" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1030" y="445" /><di:waypoint x="1080" y="445" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1105" y="470" /><di:waypoint x="1105" y="690" /><bpmndi:BPMNLabel><dc:Bounds x="1111" y="573" width="72" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1130" y="445" /><di:waypoint x="1180" y="445" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1230" y="445" /><di:waypoint x="1290" y="445" /><bpmndi:BPMNLabel><dc:Bounds x="1250" y="425" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1205" y="470" /><di:waypoint x="1205" y="488" /><bpmndi:BPMNLabel><dc:Bounds x="1183" y="472" width="14" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1365" y="410" /><di:waypoint x="1365" y="325" /><bpmndi:BPMNLabel><dc:Bounds x="1371" y="360" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="1365" y="255" /><di:waypoint x="1365" y="185" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="1440" y="150" /><di:waypoint x="1472" y="150" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="1180" y="725" /><di:waypoint x="1222" y="725" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="DataOut_Order_di" bpmnElement="DataOut_Order"><di:waypoint x="430" y="185" /><di:waypoint x="510" y="265" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="DataIn_Collect_di" bpmnElement="DataIn_Collect"><di:waypoint x="500" y="290" /><di:waypoint x="450" y="290" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,9 @@
+site,scenario,w_sauce_temp,unsafe_sold,lost,gross_profit_eur
+Busy station (~85/day),A,90.5,170,371,81524.3
+Busy station (~85/day),B,79.0,217,220,82716.9
+Busy station (~85/day),C,113.4,0,437,80785.9
+Busy station (~85/day),D,113.4,0,437,80785.9
+Quiet site (~30/day),A,78.4,69,167,29211.8
+Quiet site (~30/day),B,135.2,69,39,29786.1
+Quiet site (~30/day),C,146.2,0,107,29192.9
+Quiet site (~30/day),D,146.2,0,107,29185.6
